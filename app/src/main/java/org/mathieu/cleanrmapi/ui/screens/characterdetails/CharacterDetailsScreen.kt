@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.SubcomposeAsyncImage
+import org.mathieu.cleanrmapi.ui.core.composables.LocationCard
 import org.mathieu.cleanrmapi.ui.core.composables.PreviewContent
 import org.mathieu.cleanrmapi.ui.core.theme.Purple40
 import org.mathieu.cleanrmapi.ui.navigation.NavScreen
@@ -66,7 +67,8 @@ data class CharacterDetailsScreen(val characterId: Int) : NavScreen {
         CharacterDetailsContent(
             modifier = modifier,
             state = state,
-            onClickBack = viewModel::onBackClicked
+            onClickBack = viewModel::onBackClicked,
+            onClickLocation = viewModel::onLocationClicked
         )
     }
 }
@@ -76,7 +78,8 @@ data class CharacterDetailsScreen(val characterId: Int) : NavScreen {
 private fun CharacterDetailsContent(
     modifier: Modifier = Modifier,
     state: UIState = UIState(),
-    onClickBack: () -> Unit = { }
+    onClickBack: () -> Unit = { },
+    onClickLocation: () -> Unit = { }
 ) = Scaffold(modifier = modifier, topBar = {
 
     Row(
@@ -164,6 +167,15 @@ private fun CharacterDetailsContent(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(text = state.name)
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    LocationCard(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        name = state.locationName,
+                        type = state.locationType,
+                        onClick = onClickLocation
+                    )
                 }
 
 
@@ -176,5 +188,13 @@ private fun CharacterDetailsContent(
 @Preview
 @Composable
 private fun CharacterDetailsPreview() = PreviewContent {
-    CharacterDetailsContent()
+    CharacterDetailsContent(
+        state = UIState(
+            isLoading = false,
+            name = "Rick Sanchez",
+            locationId = 3,
+            locationName = "Citadel of Ricks",
+            locationType = "Space station"
+        )
+    )
 }
