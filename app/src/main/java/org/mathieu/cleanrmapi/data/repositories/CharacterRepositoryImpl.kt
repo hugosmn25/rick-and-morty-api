@@ -12,9 +12,12 @@ import org.mathieu.cleanrmapi.data.local.objects.CharacterEntity
 import org.mathieu.cleanrmapi.data.local.objects.toEntity
 import org.mathieu.cleanrmapi.data.local.objects.toModel
 import org.mathieu.cleanrmapi.data.remote.CharacterApi
+import org.mathieu.cleanrmapi.data.remote.LocationApi
 import org.mathieu.cleanrmapi.data.remote.responses.CharacterResponse
 import org.mathieu.cleanrmapi.domain.models.character.Character
 import org.mathieu.cleanrmapi.domain.repositories.CharacterRepository
+import org.mathieu.cleanrmapi.data.extensions.extractId
+import org.mathieu.cleanrmapi.data.remote.responses.LocationResponse
 
 private const val CHARACTER_PREFS = "character_repository_preferences"
 private val nextPage = intPreferencesKey("next_characters_page_to_load")
@@ -26,6 +29,7 @@ private val Context.dataStore by preferencesDataStore(
 internal class CharacterRepositoryImpl(
     private val context: Context,
     private val characterApi: CharacterApi,
+    private val locationApi: LocationApi,
     private val characterDao: CharacterDao
 ) : CharacterRepository {
 
@@ -60,7 +64,14 @@ internal class CharacterRepositoryImpl(
 
             context.dataStore.edit { prefs -> prefs[nextPage] = nextPageToLoad }
 
-            val objects = response.results.map(transform = CharacterResponse::toEntity)
+            val locationsById = response.results
+                .map { it.location.extractId() }
+                .distinct()
+                .associateWith { locationId -> fetchLocation(locationId) }
+
+            val objects = response.results.map { character ->
+                character.toEntity(locationResponse = locationsById[character.location.extractId()])
+            }
 
             characterDao.saveCharacters(objects)
         }
@@ -70,7 +81,9 @@ internal class CharacterRepositoryImpl(
 
     override suspend fun loadMore() = fetchNext()
 
-
+    private suspend fun fetchLocation(id: Int): LocationResponse? =
+        if (id == -1) null
+        else runCatching { locationApi.getLocation(id) }.getOrNull()
     /**
      * Retrieves the character with the specified ID.
      *
@@ -87,7 +100,7 @@ internal class CharacterRepositoryImpl(
     override suspend fun getCharacter(id: Int): Character =
         characterDao.getCharacter(id)?.toModel()
             ?: characterApi.getCharacter(id = id)?.let { response ->
-                val obj = response.toEntity()
+                val obj = response.toEntity(locationResponse = fetchLocation(response.location.extractId()))
                 characterDao.insert(obj)
                 obj.toModel()
             }

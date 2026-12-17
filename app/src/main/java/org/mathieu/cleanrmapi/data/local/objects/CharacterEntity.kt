@@ -8,6 +8,9 @@ import org.mathieu.cleanrmapi.data.repositories.tryOrNull
 import org.mathieu.cleanrmapi.domain.models.character.Character
 import org.mathieu.cleanrmapi.domain.models.character.CharacterGender
 import org.mathieu.cleanrmapi.domain.models.character.CharacterStatus
+import org.mathieu.cleanrmapi.data.remote.responses.LocationResponse
+import org.mathieu.cleanrmapi.data.extensions.extractId
+import org.mathieu.cleanrmapi.domain.models.location.LocationPreview
 
 /**
  * Room entity of a character stored in the local database.
@@ -43,6 +46,8 @@ class CharacterEntity(
     val originId: Int,
     val locationName: String,
     val locationId: Int,
+    val locationType: String,
+    val locationDimension: String,
     val image: String,
     val created: String
 )
@@ -53,7 +58,7 @@ class CharacterEntity(
  * Field values are carried over exactly as the former `CharacterResponse.toRealmObject()`
  * did, including the `originId` / `locationId` fallbacks (`tryOrNull { ...url.split("/").last().toInt() } ?: -1`).
  */
-internal fun CharacterResponse.toEntity() = CharacterEntity(
+internal fun CharacterResponse.toEntity(locationResponse: LocationResponse?) = CharacterEntity(
     id = id,
     name = name,
     status = status,
@@ -61,9 +66,11 @@ internal fun CharacterResponse.toEntity() = CharacterEntity(
     type = type,
     gender = gender,
     originName = origin.name,
-    originId = tryOrNull { origin.url.split("/").last().toInt() } ?: -1,
+    originId = origin.extractId(),
+    locationId = location.extractId(),
     locationName = location.name,
-    locationId = tryOrNull { location.url.split("/").last().toInt() } ?: -1,
+    locationType = locationResponse?.type ?: "unknown",
+    locationDimension = locationResponse?.dimension ?: "unknown",
     image = image,
     created = created
 )
@@ -73,7 +80,7 @@ internal fun CharacterResponse.toEntity() = CharacterEntity(
  *
  * Same deterministic conversion as the former `CharacterObject.toModel()`: unknown
  * enum literals fall back to [CharacterStatus.Unknown] / [CharacterGender.Unknown],
- * origin and location stay a name-to-id `Pair`, and the avatar URL is the `image` field.
+ * origin stay a name-to-id, and the avatar URL is the `image` field.
  */
 internal fun CharacterEntity.toModel() = Character(
     id = id,
@@ -83,6 +90,6 @@ internal fun CharacterEntity.toModel() = Character(
     type = type,
     gender = tryOrNull { CharacterGender.valueOf(gender) } ?: CharacterGender.Unknown,
     origin = originName to originId,
-    location = locationName to locationId,
+    location = LocationPreview(id = locationId, name = locationName, type = locationType, dimension = locationDimension),
     avatarUrl = image
 )

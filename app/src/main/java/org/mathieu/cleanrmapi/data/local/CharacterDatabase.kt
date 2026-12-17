@@ -13,7 +13,7 @@ import org.mathieu.cleanrmapi.data.local.objects.CharacterEntity
  * Realm configuration documented. Provisioned by the Koin `dataModule` through
  * `Room.databaseBuilder`.
  */
-@Database(entities = [CharacterEntity::class], version = 1, exportSchema = false)
+@Database(entities = [CharacterEntity::class], version = 2, exportSchema = false)
 abstract class CharacterDatabase : RoomDatabase() {
 
     /** Access point to the character table. */
