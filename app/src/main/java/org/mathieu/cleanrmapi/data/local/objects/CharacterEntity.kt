@@ -30,6 +30,8 @@ import org.mathieu.cleanrmapi.domain.models.location.LocationPreview
  * @property originId The origin location id.
  * @property locationName The current location name.
  * @property locationId The current location id.
+ * @property locationType Type of the current location, "unknown" when it could not be fetched.
+ * @property locationDimension Dimension of the current location, "unknown" when it could not be fetched.
  * @property image URL pointing to the character's avatar image.
  * @property created Timestamp indicating when the character entity was created in the database.
  */
@@ -55,8 +57,11 @@ class CharacterEntity(
 /**
  * Maps the wire DTO [CharacterResponse] to the persisted [CharacterEntity].
  *
- * Field values are carried over exactly as the former `CharacterResponse.toRealmObject()`
- * did, including the `originId` / `locationId` fallbacks (`tryOrNull { ...url.split("/").last().toInt() } ?: -1`).
+ * The character payload only gives the name and url of its location, so the type and dimension
+ * come from a separate call to the location endpoint.
+ *
+ * @param locationResponse Details of the character's location, or null when it is unknown or
+ * could not be fetched; type and dimension then fall back to "unknown".
  */
 internal fun CharacterResponse.toEntity(locationResponse: LocationResponse?) = CharacterEntity(
     id = id,
@@ -78,9 +83,9 @@ internal fun CharacterResponse.toEntity(locationResponse: LocationResponse?) = C
 /**
  * Maps the persisted [CharacterEntity] to the domain [Character].
  *
- * Same deterministic conversion as the former `CharacterObject.toModel()`: unknown
- * enum literals fall back to [CharacterStatus.Unknown] / [CharacterGender.Unknown],
- * origin stay a name-to-id, and the avatar URL is the `image` field.
+ * Unknown enum literals fall back to [CharacterStatus.Unknown] / [CharacterGender.Unknown],
+ * the origin stays a name-to-id `Pair`, the four location columns are gathered into a
+ * [LocationPreview] and the avatar URL is the `image` field.
  */
 internal fun CharacterEntity.toModel() = Character(
     id = id,

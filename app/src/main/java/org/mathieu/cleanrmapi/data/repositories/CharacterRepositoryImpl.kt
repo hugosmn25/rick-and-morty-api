@@ -13,7 +13,6 @@ import org.mathieu.cleanrmapi.data.local.objects.toEntity
 import org.mathieu.cleanrmapi.data.local.objects.toModel
 import org.mathieu.cleanrmapi.data.remote.CharacterApi
 import org.mathieu.cleanrmapi.data.remote.LocationApi
-import org.mathieu.cleanrmapi.data.remote.responses.CharacterResponse
 import org.mathieu.cleanrmapi.domain.models.character.Character
 import org.mathieu.cleanrmapi.domain.repositories.CharacterRepository
 import org.mathieu.cleanrmapi.data.extensions.extractId
@@ -47,8 +46,9 @@ internal class CharacterRepositoryImpl(
      * 1. Reads the next page number from the data store.
      * 2. If there's a valid next page (i.e., page is not -1), it fetches characters from the API for that page.
      * 3. Extracts the next page number from the API response and updates the data store with it.
-     * 4. Transforms the fetched character data into their corresponding local entities.
-     * 5. Saves the transformed entities to the local database.
+     * 4. Fetches the location of each character through [fetchLocation].
+     * 5. Transforms the fetched characters and their locations into local entities.
+     * 6. Saves the transformed entities to the local database.
      *
      * Note: If the `next` attribute from the API response is null or missing, the page number is set to -1, indicating there's no more data to fetch.
      */
@@ -64,13 +64,8 @@ internal class CharacterRepositoryImpl(
 
             context.dataStore.edit { prefs -> prefs[nextPage] = nextPageToLoad }
 
-            val locationsById = response.results
-                .map { it.location.extractId() }
-                .distinct()
-                .associateWith { locationId -> fetchLocation(locationId) }
-
             val objects = response.results.map { character ->
-                character.toEntity(locationResponse = locationsById[character.location.extractId()])
+                character.toEntity(locationResponse = fetchLocation(character.location.extractId()))
             }
 
             characterDao.saveCharacters(objects)
@@ -81,9 +76,22 @@ internal class CharacterRepositoryImpl(
 
     override suspend fun loadMore() = fetchNext()
 
-    private suspend fun fetchLocation(id: Int): LocationResponse? =
-        if (id == -1) null
-        else runCatching { locationApi.getLocation(id) }.getOrNull()
+    /**
+     * Fetches the details of a location from the API.
+     *
+     * @param id The location id, (-1 if the location is unknown).
+     * @return The location details, or null when the id is unknown or if the request fails.
+     */
+    private suspend fun fetchLocation(id: Int): LocationResponse? {
+        if (id == -1) return null
+
+        return try {
+            locationApi.getLocation(id)
+        } catch (_: Exception) {
+            null // "null" because even if we have a missing location we can save the character (with the type and dimension equals to "unknown")
+        }
+    }
+
     /**
      * Retrieves the character with the specified ID.
      *

@@ -9,11 +9,12 @@ import org.mathieu.cleanrmapi.data.remote.responses.LocationResponse
 internal class LocationApi(private val client: HttpClient) {
 
     /**
+     * Fetches the details of the location with the given id.
+     *
      * @param id The unique identifier of the location to retrieve.
-     * @return The [LocationResponse] representing the character's location.
+     * @return The [LocationResponse] describing the location.
      * @throws HttpException if the request fails or if the status code is not [HttpStatusCode.OK].
      */
-
     suspend fun getLocation(id: Int): LocationResponse? = client
         .get("location/$id")
         .accept(HttpStatusCode.OK)
