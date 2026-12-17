@@ -1,3 +1,50 @@
+# Rick & Morty API : architecture Android
+
+## Présentation
+
+Application Android en **Kotlin / Jetpack Compose** qui utilise l'API
+Rick and Morty. Elle permet de voir :
+
+- la liste des personnages ;
+- le détail d'un personnage, avec une carte de sa location ;
+- le détail d'une location et la liste de ses résidents (le téléphone vibre quand on clique sur une carte).
+
+## Clean Architecture
+
+| Couche | Rôle |
+|---|---|
+| `domain` | (le Parrain) Modèles métier (`Character`, `Location`…) et interfaces des repositories. Ne dépend de rien. |
+| `data` | Récupère les données (API Ktor, BDD) et les convertit en modèles du domaine. |
+| `ui` | (nous) Écrans Compose, ViewModels, managers et implémentation de la navigation. |
+
+Les couches `data` et `ui` dépendent du `domain`, jamais l'inverse.
+
+## Les objets de données
+
+- **DTO** (`CharacterResponse`, `LocationResponse`) : copie du JSON de l'API.
+- **Entité** (`CharacterEntity`) : un personnage tel qu'il est enregistré dans la BDD.
+- **Modèle** (`Character`, `Location`) : ce que l'application utilise.
+- **Preview** (`LocationPreview`, `CharacterPreview`) : versions légères. Un `Character`
+  contient un `LocationPreview` et une `Location` contient des `CharacterPreview`.
+
+Les conversions se font avec des **fonctions d'extension** (`toModel()`, `toEntity()`,
+`toPreview()`, `extractId()`).
+
+## Un écran
+
+Chaque écran contient :
+
+- un **State** qui décrit ce qui est affiché ;
+- une **ViewModel** qui envoie des intent au state et réagit aux actions de l'utilisateur ;
+- un **composable** qui affiche le state et transmet les clics au ViewModel.
+
+## Managers et extensions
+
+- `VibrationManager` : il fait vibrer le téléphone. La ViewModel n'a pas besoin de
+  connaître l'API Android.
+- `Context.getVibrator()` : il récupère le vibreur selon la version d'Android
+  (`VibratorManager` à partir d'Android 12).
+
 # Rick & Morty API — Le système de navigation du module `:app`
 
 ## 1. Présentation du projet
